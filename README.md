@@ -2,6 +2,8 @@
 
 The maths behind AR and VR, in ten short chapters. Each has a picture, a real use and a few lines of code you can copy.
 
+![Ten chapters, from axes to steady hands](docs/how.jpg)
+
 **[Open the interactive page](https://chhavi-gg.github.io/xr-math-visualized/)** to move the numbers yourself.
 
 ![Two interactive diagrams: a pointer reaching the floor, and a field of view](docs/preview.jpg)
