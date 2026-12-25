@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XR Maths, Visualized</title>
+<link rel="icon" href="data:,">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #fffaf0; color: #1f2a44; font: 18px/1.5 system-ui, sans-serif; }
+main { max-width: 900px; margin: auto; padding: 48px 20px 80px; }
+h1 { font-size: clamp(2.2rem, 7vw, 3.8rem); line-height: 1.03; letter-spacing: -0.03em; margin: 0 0 12px; }
+section { margin-top: 64px; }
+h2 { margin: 0 0 6px; font-size: 1.6rem; }
+p { max-width: 60ch; margin: 0 0 14px; }
+svg, canvas { width: 100%; height: auto; display: block; background: #f5ecd9; border-radius: 12px; touch-action: none; }
+svg text { font: 600 19px system-ui, sans-serif; fill: #1f2a44; }
+.controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px 32px; margin-top: 14px; }
+label { display: block; }
+output { float: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+input { width: 100%; accent-color: #2563c9; }
+input:focus-visible { outline: 3px solid #2563c9; outline-offset: 3px; }
+a { color: #1d4fa3; }
+</style>
+</head>
+<body><main>
+<h1>XR maths you can move</h1>
+<p>Three ideas used in almost every AR and VR app. Change the numbers and watch. The full explanations are in the <a href="https://github.com/chhavi-gg/xr-math-visualized">guide</a>.</p>
+<section><h2>Where does the pointer land?</h2><p id="rayText"></p><svg id="ray" viewBox="0 0 860 330"></svg>
+<div class="controls"><label>Hand height <output id="ho"></output><input id="h" type="range" min="0.5" max="2" step="0.05" value="1.2"></label><label>Tilt down <output id="ao"></output><input id="a" type="range" min="-10" max="80" step="1" value="25"></label></div></section>
+<section><h2>How much can you see?</h2><p id="fovText"></p><svg id="fov" viewBox="0 0 860 380"></svg>
+<div class="controls"><label>Field of view <output id="fo"></output><input id="f" type="range" min="20" max="120" step="1" value="90"></label><label>Distance <output id="do"></output><input id="d" type="range" min="0.5" max="3" step="0.1" value="2"></label></div></section>
+<section><h2>Smooth or quick?</h2><p>Move over the box. The pale dot is a shaky sensor. The blue dot is the smoothed one.</p><canvas id="smooth" width="1720" height="680"></canvas>
+<div class="controls"><label>Follow speed <output id="ro"></output><input id="r" type="range" min="1" max="40" step="1" value="10"></label></div></section>
+</main>
+<script type="module">
+import { rayToFloor, visibleWidth, damp } from './src/xrmath.js';
+const $ = (id) => document.getElementById(id), num = (id) => Number($(id).value), rad = Math.PI / 180;
+const line = (x1, y1, x2, y2, c, w = 4, dash = '') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${dash}"/>`;
+const dot = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+
+function drawRay() {
+  const h = num('h'), tilt = num('a'), k = 120, X = 60, Y = 290;
+  const dir = [0, -Math.sin(tilt * rad), -Math.cos(tilt * rad)], hit = rayToFloor([0, h, 0], dir);
+  $('ho').textContent = `${h.toFixed(2)} m`; $('ao').textContent = `${tilt}°`;
+  const far = hit ? -hit[2] : 0;
+  $('rayText').textContent = hit ? `The ray reaches the floor ${far.toFixed(2)} m away.` + (far > 7 ? ' That is far: a tiny shake of the hand now moves the target a lot.' : '') : 'The ray never reaches the floor. Your code must handle this case.';
+  const end = hit ? [X + far * k, Y] : [X + 900 * Math.cos(tilt * rad), Y - h * k + 900 * Math.sin(tilt * rad)];
+  $('ray').innerHTML = line(20, Y, 840, Y, '#1f2a44') + line(X, Y, X, Y - h * k, '#8a8372', 2, '5 8') + line(X, Y - h * k, end[0], end[1], '#2563c9', 5) + dot(X, Y - h * k, 12, '#d1383d') + (hit && far < 6.6 ? dot(X + far * k, Y, 10, '#2563c9') : '');
+}
+function drawFov() {
+  const f = num('f'), d = num('d'), k = 100, X = 430, Y = 350, half = f / 2 * rad, w = visibleWidth(f * rad, d);
+  $('fo').textContent = `${f}°`; $('do').textContent = `${d.toFixed(1)} m`;
+  $('fovText').textContent = `At ${d.toFixed(1)} m, you can see something ${w.toFixed(2)} m wide.`;
+  const e = [X + 330 * Math.sin(half), Y - 330 * Math.cos(half)], s = [X - 330 * Math.sin(half), e[1]];
+  $('fov').innerHTML = `<path d="M${X},${Y}L${s}A330,330 0 0 1 ${e}Z" fill="#2563c9" fill-opacity=".18"/>` + line(X - w * k / 2, Y - d * k, X + w * k / 2, Y - d * k, '#d1383d', 6) + dot(X, Y, 10, '#1f2a44') + `<text x="${X}" y="${Y - d * k - 14}" text-anchor="middle">${w.toFixed(2)} m</text>`;
+}
+for (const id of ['h', 'a']) $(id).oninput = drawRay;
+for (const id of ['f', 'd']) $(id).oninput = drawFov;
+$('r').oninput = () => { $('ro').textContent = num('r'); };
+drawRay(); drawFov(); $('r').oninput();
+
+const c = $('smooth'), g = c.getContext('2d'), goal = [860, 340], now = [860, 340];
+let auto = true, last = performance.now();
+c.addEventListener('pointermove', (e) => { const b = c.getBoundingClientRect(); auto = false; goal[0] = (e.clientX - b.left) * c.width / b.width; goal[1] = (e.clientY - b.top) * c.height / b.height; });
+c.addEventListener('pointerleave', () => { auto = true; });
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+(function loop(t) {
+  const s = Math.min((t - last) / 1000, 0.1); last = t;
+  if (auto && !still) { goal[0] = 860 + Math.sin(t / 900) * 560; goal[1] = 340 + Math.sin(t / 450) * 190; }
+  const raw = goal.map((v) => v + (Math.random() - 0.5) * 46);
+  now.forEach((v, i) => { now[i] = damp(v, raw[i], num('r'), Math.max(0, s)); });
+  g.clearRect(0, 0, c.width, c.height);
+  for (const [p, r, col] of [[raw, 20, '#c3b08a'], [now, 26, '#2563c9']]) { g.fillStyle = col; g.beginPath(); g.arc(...p, r, 0, 7); g.fill(); }
+  requestAnimationFrame(loop);
+})(last);
+</script>
+</body></html>
