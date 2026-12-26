@@ -8,6 +8,14 @@ The maths behind AR and VR, in ten short chapters. Each has a picture, a real us
 
 ![Two interactive diagrams: a pointer reaching the floor, and a field of view](docs/preview.jpg)
 
+| Before you start | |
+| --- | --- |
+| **Who it's for** | People building in 3D who get stuck when something points the wrong way |
+| **Know first** | School maths and a little JavaScript |
+| **Why it matters** | Most "why is it upside down?" problems in 3D come from ten ideas |
+| **At the end** | You know which idea to reach for, and have the few lines of code for it |
+| **Time and cost** | 20 minutes a chapter, free |
+
 You need school maths and a little JavaScript. The code is in [`src/xrmath.js`](src/xrmath.js): about 60 lines, no dependencies. Every worked example below is checked by a test.
 
 ## Chapters
@@ -174,6 +182,14 @@ node --test          # 12 tests, no packages to install
 2. Keep a menu 1.2 m ahead, but let it follow lazily. (Chapters 4, 10)
 3. Give a teleport ray a maximum distance of 6 m. (Chapter 7)
 4. Work out how tall a letter must be to fill 0.8 degrees at 3 m. *Answer: 42 mm.*
+
+## Where this is used at work
+
+Game, AR and robotics developers use these ideas every week. You need to know what each one is for, not how to prove it.
+
+## Next step
+
+Use the ideas in [WebXR Lessons](https://github.com/chhavi-gg/webxr-lessons), or see where maths fits in [the AR/VR path](https://github.com/chhavi-gg/xr-developer-roadmap).
 
 ## Learn more
 
